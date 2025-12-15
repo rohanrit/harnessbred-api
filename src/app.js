@@ -1,6 +1,7 @@
 import express from 'express';
 import apiRoutes from './routes/index.js';
 import cors from 'cors';
+import jwt from 'jsonwebtoken';
 import { errorHandler } from './middleware/error.handler.js';
 import horseSearchRoutes from './routes/horseSearchRoutes.routes.js';
 import horseRoutes from './routes/horse.routes.js';
