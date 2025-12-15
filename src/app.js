@@ -1,4 +1,5 @@
 import express from 'express';
+import apiRoutes from './routes/index.js';
 import cors from 'cors';
 import { errorHandler } from './middleware/error.handler.js';
 import horseSearchRoutes from './routes/horseSearchRoutes.routes.js';
@@ -12,7 +13,7 @@ import './config/firebase.js'; // Initialize Firebase Admin
 
 const app = express();
 
-const allowedOrigins = process.env.ALLOWED_ORIGINS 
+const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim())
   : ['http://localhost:8001'];
 
@@ -51,5 +52,7 @@ app.use((req, res) => {
 });
 
 app.use(errorHandler);
+
+export default app;
 
 export default app;
