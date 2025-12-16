@@ -1,17 +1,16 @@
 import { Router } from 'express';
-import { verifyToken, requireRole } from '../middleware/auth.middleware.js';
-import { getAllHorses, getRealHorses, getHypoHorses, getPedigree, addHorse, updateHorse, deleteHorse } from '../controllers/horse.controller.js';
+import {getAllHorses, getPedigree} from '../controllers/horse.controller.js';
+import { protect } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
 router.get('/', getAllHorses);
-router.get('/real', getRealHorses);
-router.get('/hypo', getHypoHorses);
 
-// PROTECTED ROUTES
-router.get('/:id/pedigree', verifyToken, getPedigree);
-router.post('/', verifyToken, requireRole(['admin', 'owner']), addHorse);
-router.put('/:id', verifyToken, requireRole(['admin', 'owner']), updateHorse);
-router.delete('/:id', verifyToken, requireRole(['admin', 'owner']), deleteHorse);
+router.get('/:id/pedigree', protect, getPedigree);
+
+// If you want to protect ALL routes in this file:
+// router.use(protect); // Apply to everything below
+// router.get('/', getAllHorses);
+// router.get('/search', getSearchHorses);
 
 export default router;
