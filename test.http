@@ -7,54 +7,6 @@ Content-Type: application/json
     "domain": ""
 }
 
-### Sign Up
-POST http://localhost:8001/api/v1/auth/signup
-Content-Type: application/json
-
-{
-  "username": "admin",
-  "email": "richcamilleri@gmail.com",
-  "password": "Hellodemo@123",
-}
-
-### Login Up
-POST http://localhost:8001/api/v1/auth/login
-Content-Type: application/json
-
-{
-  "loginKey": "vikcy.vikashkumar@gmail.com", 
-  "password": "Hellodemo@123"
-}
-
-### Google Login Up
-POST http://localhost:8001/api/v1/auth/google-login
-Content-Type: application/json
-
-{
-  "code": "4/0AeanS0Z... (The code you copied from the network tab)" //Copy from the frontend after successful Google login, you can find it in the network tab of your browser's developer tools under the request to /api/v1/auth/google-login
-}
-
-### forgot password
-POST http://localhost:8001/api/v1/auth/forgot-password
-Content-Type: application/json
-
-{
-  "email": "vikcy.vikashkumar@gmail.com"
-}
-
-### Get My Profile
-GET http://localhost:8001/api/v1/auth/userprofile
-Content-Type: application/json,
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzY3Mzg4MDM5LCJleHAiOjE3Njc5OTI4Mzl9.LyObQ4fKIGk5QWZkJ8zrC0gB6AL1Vp21DEoMEFqgPu8
-
-### Get members
-GET http://localhost:8001/api/v1/members
-Content-Type: application/json,
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzY3Mzg4MDM5LCJleHAiOjE3Njc5OTI4Mzl9.LyObQ4fKIGk5QWZkJ8zrC0gB6AL1Vp21DEoMEFqgPu8
-
-### Get single horse details
-GET http://localhost:8001/api/v1/pedigree?horseid=528492
-
 ### Get All Horses with token
 GET http://localhost:8001/api/v1/horses
 Content-Type: application/json,
@@ -62,8 +14,14 @@ Authorization: Bearer token
 Authorization: Bearer token
 
 ### Get All Horses with token
-GET http://localhost:8001/api/v1/horsesearh?page=1&limit=50
+GET http://localhost:8001/api/v1/horsesearch?page=1&limit=50
 
+### Get Real Horses
+GET http://localhost:8001/api/v1/horses/real?horseid=&gen=6
+
+
+### Get Real Horses
+GET http://localhost:8001/api/v1/horses/hypo?sireid=497875&damid=376952&gen=4
 
 ### Get All Horses with token
 GET http://localhost:8001/api/v1/horses?page=1&limit=50
