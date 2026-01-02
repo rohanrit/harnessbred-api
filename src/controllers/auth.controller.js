@@ -1,47 +1,42 @@
 import pool from '../config/db.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import crypto from 'crypto';
-import * as emailService from '../services/email.service.js';
 
-// Helpers
+// --- HELPERS ---
 const generateToken = (id) => {
     return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '7d' });
 };
 
-/**
- * Controller: GET /api/v1/auth/role
- * Returns the user's role and database ID. 
- * (Syncing is now handled by the verifyToken middleware).
- */
-export const getRole = async (req, res, next) => {
-    try {
-        if (!req.user) {
-            return res.status(401).json({ message: "User not authenticated" });
-        }
-        res.status(200).json({ 
-            role: req.user.role, 
-            id: req.user.id 
-        });
-    } catch (err) {
-        next(err);
-    }
-};
+// --- CONTROLLERS ---
 
 /**
- * Custom Signup (Email/Password)
- * Generates verification token and sends email.
+ * Register a new user
  */
-export const signup = async (req, res, next) => {
+export const register = async (req, res, next) => {
+    // 1. Destructure and Sanitize values
     let { username, email, password } = req.body;
+
+    // Remove leading/trailing whitespace and lowercase the email
     username = username?.trim();
     email = email?.trim().toLowerCase();
 
     try {
+        // 2. Validation Checks
         if (!username || !email || !password) {
             return res.status(400).json({ message: "All fields are required" });
         }
 
+        // Email Format Validation (Regex)
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            return res.status(400).json({ message: "Invalid email format" });
+        }
+
+        if (password.length < 6) {
+            return res.status(400).json({ message: "Password must be at least 6 characters" });
+        }
+
+        // 3. Check if user already exists
         const [existing] = await pool.query(
             'SELECT id FROM users WHERE username = ? OR email = ?', 
             [username, email]
@@ -51,20 +46,20 @@ export const signup = async (req, res, next) => {
             return res.status(400).json({ message: "Username or Email already taken" });
         }
 
-        const verificationToken = crypto.randomBytes(32).toString('hex');
+        // 4. Hash and Save
         const hashedPassword = await bcrypt.hash(password, 12);
         
         const [result] = await pool.query(
-            'INSERT INTO users (username, email, password, role, is_verified, verification_token) VALUES (?, ?, ?, ?, ?, ?)', 
-            [username, email, hashedPassword, 'member', 0, verificationToken]
+            'INSERT INTO users (username, email, password) VALUES (?, ?, ?)', 
+            [username, email, hashedPassword]
         );
 
-        // Send Verification Email
-        await emailService.sendVerificationEmail(email, verificationToken);
+        const token = generateToken(result.insertId);
 
         res.status(201).json({ 
-            success: true,
-            message: "Registration successful! Please check your email to verify your account."
+            message: "User created", 
+            token,
+            user: { id: result.insertId, username, email } 
         });
     } catch (err) { 
         next(err); 
@@ -72,73 +67,31 @@ export const signup = async (req, res, next) => {
 };
 
 /**
- * Verify Email Token
- * Path: GET /api/v1/auth/verify-email?token=...
- */
-export const verifyEmail = async (req, res, next) => {
-    const { token } = req.query;
-
-    try {
-        if (!token) {
-            return res.status(400).json({ message: "Verification token is required" });
-        }
-
-        const [rows] = await pool.query(
-            'SELECT id FROM users WHERE verification_token = ? LIMIT 1',
-            [token]
-        );
-
-        if (rows.length === 0) {
-            return res.status(400).json({ message: "Invalid or expired verification token" });
-        }
-
-        const userId = rows[0].id;
-
-        await pool.query(
-            'UPDATE users SET is_verified = 1, verification_token = NULL WHERE id = ?',
-            [userId]
-        );
-
-        res.status(200).json({ 
-            success: true, 
-            message: "Email verified successfully! You can now log in." 
-        });
-    } catch (err) {
-        next(err);
-    }
-};
-
-/**
- * Custom Login (Email/Password)
- * Blocks unverified users.
+ * Login user
  */
 export const login = async (req, res, next) => {
-    const { loginKey, password } = req.body; // loginKey is username or email
-     
+    const { loginKey, password } = req.body; // loginKey can be username or email
+    
     try {
+        const [rows] = await pool.query(
+            'SELECT * FROM users WHERE username = ? OR email = ?', 
+            [loginKey, loginKey]
+        );
         const [rows] = await pool.query(
             'SELECT * FROM users WHERE username = ? OR email = ?', 
             [loginKey, loginKey]
         );
         const user = rows[0];
 
-        if (user && user.password && (await bcrypt.compare(password, user.password))) {
-            // Verification Check
-            if (user.is_verified !== 1) {
-                return res.status(403).json({ 
-                    success: false,
-                    message: "Account not verified. Please check your email for a verification link." 
-                });
-            }
-
+        if (user && (await bcrypt.compare(password, user.password))) {
             const token = generateToken(user.id);
+            
             res.json({ 
-                success: true,
                 token, 
-                user: { id: user.id, username: user.username, email: user.email, role: user.role } 
+                user: { id: user.id, username: user.username, email: user.email } 
             });
         } else {
-            res.status(401).json({ message: "Invalid credentials" });
+            res.status(401).json({ message: "Invalid username/email or password" });
         }
     } catch (err) { 
         next(err); 
@@ -146,22 +99,25 @@ export const login = async (req, res, next) => {
 };
 
 /**
- * Custom Forgot Password (Request Reset)
+ * Forgot Password (Request Reset)
  */
 export const forgotPassword = async (req, res, next) => {
     const { email } = req.body;
     try {
         const [rows] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
+        
         if (rows.length === 0) {
+            // Security best practice: don't reveal if email exists or not
             return res.json({ message: "If this email is registered, a reset link has been sent." });
         }
+
+        // Generate a short-lived token (1 hour) for the reset link
+        const resetToken = jwt.sign({ id: rows[0].id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+
+        // TODO: Integrate NodeMailer here to send: 
+        // `https://yourapp.com/reset-password?token=${resetToken}`
         
-        const resetToken = crypto.randomBytes(32).toString('hex');
-        // We'll reuse the verification_token column for simplicity or add a reset_token one
-        // For now, let's just log it as before or use our new service
-        await pool.query('UPDATE users SET verification_token = ? WHERE id = ?', [resetToken, rows[0].id]);
-        
-        await emailService.sendPasswordResetEmail(email, resetToken);
+        console.log(`Reset Token for ${email}: ${resetToken}`);
         
         res.json({ message: "Reset link sent to your email." });
     } catch (err) {
@@ -170,14 +126,32 @@ export const forgotPassword = async (req, res, next) => {
 };
 
 /**
+ * Get Me (Verify Token and return user data)
+ */
+export const getMe = async (req, res, next) => {
+    try {
+        // req.user.id is populated by your protect middleware
+        const [rows] = await pool.query(
+            'SELECT id, username, email FROM users WHERE id = ?', 
+            [req.user.id]
+        );
+        res.json({ user: rows[0] });
+    } catch (err) {
+        next(err);
+    }
+};
+
+/**
  * Get current user profile data
+ * Path: /userprofile
  */
 export const getUserProfile = async (req, res, next) => {
     try {
+        // req.user.id is populated by the 'protect' middleware after verifying the JWT
         const userId = req.user.id;
 
         const [rows] = await pool.query(
-            'SELECT id, username, email, role, is_verified, created_at FROM users WHERE id = ?',
+            'SELECT id, username, email, created_at FROM users WHERE id = ?',
             [userId]
         );
 
