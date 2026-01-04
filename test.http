@@ -14,7 +14,7 @@ Content-Type: application/json
 {
   "username": "admin",
   "email": "admin@xmate.com.au",
-  "password": "Hellodemo@123"
+  "password": "123456"
 }
 
 ### Login Up
