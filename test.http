@@ -13,8 +13,8 @@ Content-Type: application/json
 
 {
   "username": "admin",
-  "email": "admin@xmate.com.au",
-  "password": "123456"
+  "email": "richcamilleri@gmail.com",
+  "password": "Hellodemo@123",
 }
 
 ### Login Up
@@ -24,6 +24,14 @@ Content-Type: application/json
 {
   "loginKey": "vikcy.vikashkumar@gmail.com", 
   "password": "Hellodemo@123"
+}
+
+### Google Login Up
+POST http://localhost:8001/api/v1/auth/google-login
+Content-Type: application/json
+
+{
+  "code": "4/0AeanS0Z... (The code you copied from the network tab)" //Copy from the frontend after successful Google login, you can find it in the network tab of your browser's developer tools under the request to /api/v1/auth/google-login
 }
 
 ### forgot password
