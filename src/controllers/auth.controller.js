@@ -1,6 +1,13 @@
 import pool from '../config/db.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { OAuth2Client } from 'google-auth-library';
+
+const client = new OAuth2Client(
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_CLIENT_SECRET,
+    'postmessage' 
+);
 
 // --- HELPERS ---
 const generateToken = (id) => {
@@ -10,7 +17,67 @@ const generateToken = (id) => {
 // --- CONTROLLERS ---
 
 /**
- * Register a new user
+ * Google SSO Login (Handles both Sign-up and Sign-in)
+ */
+export const googleLogin = async (req, res, next) => {
+    const { code } = req.body;
+
+    try {
+        // 1. Exchange the auth code for tokens
+        const { tokens } = await client.getToken(code);
+        const ticket = await client.verifyIdToken({
+            idToken: tokens.id_token,
+            audience: process.env.GOOGLE_CLIENT_ID,
+        });
+
+        const { email, name, picture } = ticket.getPayload();
+
+        // 2. Check if user already exists
+        const [existing] = await pool.query(
+            'SELECT id, username, email FROM users WHERE email = ?',
+            [email]
+        );
+
+        let user;
+
+        if (existing.length > 0) {
+            // Existing User: Log them in
+            user = existing[0];
+        } else {
+            // New User: Create record
+            // Generate a random password since they use SSO
+            const salt = await bcrypt.genSalt(12);
+            const hashedPassword = await bcrypt.hash(Math.random().toString(36).slice(-10), salt);
+            
+            const [result] = await pool.query(
+                'INSERT INTO users (username, email, password) VALUES (?, ?, ?)',
+                [name || email.split('@')[0], email, hashedPassword]
+            );
+
+            user = { id: result.insertId, username: name, email };
+        }
+
+        // 3. Issue your standard App JWT
+        const token = generateToken(user.id);
+
+        res.status(200).json({
+            success: true,
+            token,
+            user: { 
+                id: user.id, 
+                username: user.username, 
+                email: user.email,
+                avatar: picture // Google profile pic
+            }
+        });
+    } catch (err) {
+        console.error("SSO Error:", err);
+        res.status(401).json({ message: "Google authentication failed" });
+    }
+};
+
+/**
+ * Register a new user (Email/Password)
  */
 export const register = async (req, res, next) => {
     // 1. Destructure and Sanitize values
@@ -67,11 +134,11 @@ export const register = async (req, res, next) => {
 };
 
 /**
- * Login user
+ * Login user (Email/Password)
  */
 export const login = async (req, res, next) => {
     const { loginKey, password } = req.body; // loginKey can be username or email
-    
+     
     try {
         const [rows] = await pool.query(
             'SELECT * FROM users WHERE username = ? OR email = ?', 
@@ -91,7 +158,7 @@ export const login = async (req, res, next) => {
                 user: { id: user.id, username: user.username, email: user.email } 
             });
         } else {
-            res.status(401).json({ message: "Invalid username/email or password" });
+            res.status(401).json({ message: "Invalid credentials" });
         }
     } catch (err) { 
         next(err); 
