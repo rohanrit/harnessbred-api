@@ -1,33 +1,34 @@
 import admin from 'firebase-admin';
-import dotenv from 'dotenv';
+import path from 'path';
+import { existsSync, readFileSync } from 'fs';
 
-dotenv.config();
+export let isFirebaseReady = false;
 
-const firebaseConfig = {
-    type: process.env.VITE_FIREBASE_TYPE,
-    project_id: process.env.VITE_FIREBASE_PROJECT_ID,
-    private_key_id: process.env.VITE_FIREBASE_PRIVATE_KEY_ID,
-    private_key: process.env.VITE_FIREBASE_PRIVATE_KEY ? process.env.VITE_FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n') : undefined,
-    client_email: process.env.VITE_FIREBASE_CLIENT_EMAIL,
-    client_id: process.env.VITE_FIREBASE_CLIENT_ID,
-    auth_uri: process.env.VITE_FIREBASE_AUTH_URI,
-    token_uri: process.env.VITE_FIREBASE_TOKEN_URL,
-    auth_provider_x509_cert_url: process.env.VITE_FIREBASE_AUTH_PROVIDER_X509_CERT_URL,
-    client_x509_cert_url: process.env.VITE_FIREBASE_CLIENT_X509_CERT_URL,
-    universe_domain: process.env.VITE_FIREBASE_UNIVERSE_DOMAIN,
-};
+if (!admin.apps.length) {
+  try {
+    const serviceAccountPath = path.join(process.cwd(), 'serviceAccount.json');
 
-if (!firebaseConfig.private_key || !firebaseConfig.project_id) {
-    console.error('❌ Firebase Admin SDK configuration is incomplete. Check your .env file.');
-} else {
-    try {
-        admin.initializeApp({
-            credential: admin.credential.cert(firebaseConfig),
-        });
-        console.log('✅ Firebase Admin SDK initialized successfully');
-    } catch (error) {
-        console.error('❌ Firebase Admin SDK initialization failed:', error.message);
+    if (existsSync(serviceAccountPath)) {
+      const serviceAccount = JSON.parse(readFileSync(serviceAccountPath, 'utf-8'));
+      admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+      console.log('✅ Firebase Admin initialized via serviceAccount.json');
+      isFirebaseReady = true;
+    } else if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+      const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+      admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+      console.log('✅ Firebase Admin initialized via FIREBASE_SERVICE_ACCOUNT_JSON env var');
+      isFirebaseReady = true;
+    } else {
+      console.error(`
+❌ [FIREBASE ADMIN] No credentials found!
+   (A) Place 'serviceAccount.json' at the project root, OR
+   (B) Set FIREBASE_SERVICE_ACCOUNT_JSON in your .env file.
+   Download from: Firebase Console → Project Settings → Service Accounts → Generate new private key
+      `);
     }
+  } catch (error) {
+    console.error('❌ Firebase Admin initialization error:', error.message);
+  }
 }
 
 export default admin;

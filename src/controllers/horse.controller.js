@@ -421,13 +421,14 @@ export const getPedigree = async (req, res, next) => {
 export const addHorse = async (req, res, next) => {
   try {
     const { name, foalingDate, sex, sireId, damId, sireName, damName, damSireName } = req.body;
+    const ownerId = req.user.id;
 
     const sql = `
-      INSERT INTO horses (name, foalingDate, sex, sireId, damId, sireName, damName, damSireName)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO horses (name, foalingDate, sex, sireId, damId, sireName, damName, damSireName, owner_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
-    const [result] = await pool.query(sql, [name, foalingDate, sex, sireId || null, damId || null, sireName || null, damName || null, damSireName || null]);
+    const [result] = await pool.query(sql, [name, foalingDate, sex, sireId || null, damId || null, sireName || null, damName || null, damSireName || null, ownerId]);
 
     res.status(201).json({
       success: true,
@@ -443,6 +444,17 @@ export const updateHorse = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { name, foalingDate, sex, sireId, damId, sireName, damName, damSireName } = req.body;
+
+    // RBAC: Admin can update anything. Owner can update ONLY their horses.
+    if (req.user.role !== 'admin') {
+      const [horseCheck] = await pool.query("SELECT owner_id FROM horses WHERE id = ?", [id]);
+      if (horseCheck.length === 0) return res.status(404).json({ message: "Horse not found" });
+      
+      // Use == to allow string comparison with owners stored as varchar
+      if (horseCheck[0].owner_id != req.user.id) {
+        return res.status(403).json({ message: "Forbidden: You do not own this horse record." });
+      }
+    }
 
     const sql = `
       UPDATE horses 
@@ -466,6 +478,17 @@ export const updateHorse = async (req, res, next) => {
 export const deleteHorse = async (req, res, next) => {
   try {
     const { id } = req.params;
+
+    // RBAC: Admin/Owner
+    if (req.user.role !== 'admin') {
+       const [horseCheck] = await pool.query("SELECT owner_id FROM horses WHERE id = ?", [id]);
+       if (horseCheck.length === 0) return res.status(404).json({ message: "Horse not found" });
+       
+       // Use == or type check
+       if (horseCheck[0].owner_id != req.user.id) {
+         return res.status(403).json({ message: "Forbidden: You do not own this horse record." });
+       }
+    }
 
     // Optional: Check if the horse is a parent of others before deleting
     const [children] = await pool.query("SELECT id FROM horses WHERE sireId = ? OR damId = ? LIMIT 1", [id, id]);
