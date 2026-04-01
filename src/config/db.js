@@ -20,6 +20,7 @@ const pool = mysql.createPool({
     connectionLimit: 10,
     maxIdle: 10, 
     idleTimeout: 60000, 
+    connectTimeout: 10000,
     enableKeepAlive: true
 });
 
