@@ -1,20 +1,17 @@
 import express from 'express';
-import { 
-  register, 
-  login, 
-  forgotPassword, 
-  getUserProfile,
-  googleLogin
-} from '../controllers/auth.controller.js';
-import { protect } from '../middleware/auth.middleware.js';
+import { signup, login, forgotPassword, verifyEmail, getRole, getUserProfile } from '../controllers/auth.controller.js';
+import { verifyToken } from '../middleware/auth.middleware.js';
 
 const router = express.Router();
 
-router.post('/signup', register);
+// Custom Auth Routes
+router.post('/signup', signup);
 router.post('/login', login);
 router.post('/forgot-password', forgotPassword);
-router.post('/google-login', googleLogin);
+router.get('/verify-email', verifyEmail);
 
-router.get('/userprofile', protect, getUserProfile);
+// Hybrid Auth Routes (Both Custom & Firebase)
+router.get('/role', verifyToken, getRole);
+router.get('/userprofile', verifyToken, getUserProfile);
 
 export default router;

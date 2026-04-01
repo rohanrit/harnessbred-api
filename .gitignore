@@ -119,6 +119,10 @@ dist
 # Firebase cache directory
 .firebase/
 
+# Firebase Service Account (NEVER commit this!)
+serviceAccount.json
+*serviceAccount*.json
+
 # TernJS port file
 .tern-port
 
