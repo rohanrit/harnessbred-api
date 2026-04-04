@@ -1,70 +1,385 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <title>Horse API Index</title>
-    <style>
-      body { font-family: Arial, sans-serif; margin: 20px; }
-      h1 { color: #2c3e50; }
-      h2 { margin-top: 30px; color: #34495e; }
-      pre { background: #f4f4f4; padding: 10px; border-radius: 5px; }
-      code { color: #c0392b; }
-    </style>
-  </head>
-  <body>
-    <h1>🐎 Horse API Index</h1>
-    <p>Welcome! Below are the available endpoints, methods, and example requests.</p>
+<html lang="en">
 
-    <h2>🔑 Authentication</h2>
-    <pre>
-      POST /api/v1/auth/signup
-      {
-        "username": "&lt;johndoe&gt;",
-        "email": "&lt;johndoe@sample.com&gt;",
-        "password": "&lt;yourpassword&gt;"
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Haves API Documentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #10b981;
+      --warning: #f59e0b;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Hero Section */
+    header {
+      padding: 80px 20px;
+      text-align: center;
+      background: radial-gradient(circle at top, rgba(99, 102, 241, 0.15) 0%, transparent 70%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 3.5rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      letter-spacing: -0.025em;
+    }
+
+    .subtitle {
+      font-size: 1.25rem;
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1000px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    /* Section Styling */
+    section {
+      margin-bottom: 60px;
+    }
+
+    h2 {
+      font-size: 2rem;
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h2::before {
+      content: '';
+      width: 4px;
+      height: 24px;
+      background-color: var(--primary);
+      border-radius: 2px;
+    }
+
+    /* Endpoint Card */
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 24px;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+
+    .card-header {
+      padding: 16px 24px;
+      background-color: rgba(255, 255, 255, 0.03);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .method {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .GET {
+      color: #10b981;
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .POST {
+      color: #6366f1;
+      background: rgba(99, 102, 241, 0.1);
+    }
+
+    .PUT {
+      color: #f59e0b;
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    .DELETE {
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .path {
+      font-family: 'JetBrains Mono', monospace;
+      margin-left: 12px;
+      font-size: 1rem;
+      color: var(--text-main);
+    }
+
+    .auth-badge {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    .card-body {
+      padding: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .description {
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+    }
+
+    pre {
+      background: #000;
+      padding: 20px;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .code-label {
+      position: absolute;
+      top: 10px;
+      right: 15px;
+      font-size: 0.7rem;
+      color: #4b5563;
+    }
+
+    /* Tips/Alerts */
+    .info-box {
+      padding: 20px;
+      background: rgba(99, 102, 241, 0.05);
+      border-left: 4px solid var(--primary);
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 30px;
+    }
+
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.95em;
+    }
+
+    footer {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 768px) {
+      h1 {
+        font-size: 2.5rem;
       }
 
-      POST /api/v1/auth/login
-      {
-        "loginKey": "&lt;johndoe@sample.com&gt;",
-        "password": "&lt;yourpassword&gt;"
+      .card-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
       }
 
-      POST /api/v1/auth/forgot-password
-      {
-        "email": "&lt;johndoe@sample.com&gt;",
+      .path {
+        margin-left: 0;
       }
+    }
+  </style>
+</head>
 
-      GET /api/v1/auth/userprofile
-      Authorization: Bearer &lt;token&gt;
-    </pre>
+<body>
 
-    <h2>👥 Members</h2>
-    <pre>
-      GET /api/v1/members
-      Authorization: Bearer &lt;token&gt;
-    </pre>
+  <header>
+    <h1>🐎 Haves API</h1>
+    <p class="subtitle">Complete technical documentation for the race horse pedigree platform. Supports Hybrid
+      Authentication (Firebase + Custom JWT).</p>
+  </header>
 
-    <h2>🐴 Horses</h2>
-    <pre>
-      GET /api/v1/horses?page=1&limit=50
-      Authorization: Bearer &lt;token&gt;
+  <div class="container">
 
-      GET /api/v1/horses/real?horseid=&lt;horseid&gt;&gen=&lt;generation&gt;
-      GET /api/v1/horses/hypo?sireid=&lt;sireid&gt;&damid=&lt;damid&gt;&gen=&lt;generation&gt;
+    <div class="info-box">
+      <strong>Base URL:</strong> <code>http://localhost:3000/api/v1</code><br>
+      <strong>Authentication:</strong> All protected routes require a Bearer token in the <code>Authorization</code>
+      header.
+    </div>
 
-      GET /api/v1/horses/4/pedigree
-    </pre>
+    <!-- AUTH SECTION -->
+    <section id="auth">
+      <h2>🔑 Authentication</h2>
+      <p class="description">We support two authentication paths: <strong>Firebase SSO</strong> (Google/Email) and
+        <strong>Custom JWT</strong> (Email/Password). Identity is unified across both systems.</p>
 
-    <h2>📊 Plans</h2>
-    <pre>
-      GET /api/v1/plans
-    </pre>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="method POST">POST</span>
+            <span class="path">/auth/signup</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="description">Create a new unverified account. Triggers a verification email via Nodemailer.</p>
+          <pre><span class="code-label">Body</span>
+{
+  "username": "johndoe",
+  "email": "john@sample.com",
+  "password": "strongPassword123!"
+}</pre>
+        </div>
+      </div>
 
-    <h2>ℹ️ Notes</h2>
-    <ul>
-      <li>All protected routes require <code>Authorization: Bearer &lt;token&gt;</code>.</li>
-      <li>Use <code>Content-Type: application/json</code> for POST requests.</li>
-      <li>Pagination supported via <code>?page=&lt;pagenumber&gt;&limit=&lt;limit&gt;</code> query params.</li>
-    </ul>
-  </body>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="method GET">GET</span>
+            <span class="path">/auth/verify-email?token=...</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="description">Activates a custom account using the verification token sent via email.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="method POST">POST</span>
+            <span class="path">/auth/login</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="description">Log in with email/password. Returns a Custom JWT. Fails if the email is not verified.
+          </p>
+          <pre><span class="code-label">Body</span>
+{
+  "loginKey": "john@sample.com",
+  "password": "strongPassword123!"
+}</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="method GET">GET</span>
+            <span class="path">/auth/role</span>
+          </div>
+          <span class="auth-badge">Required</span>
+        </div>
+        <div class="card-body">
+          <p class="description">Hybrid endpoint. Verifies either token and returns the user's role and database ID.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- HORSES SECTION -->
+    <section id="horses">
+      <h2>🐴 Horses</h2>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="method GET">GET</span>
+            <span class="path">/horses?page=1&limit=20</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="description">Public endpoint. Returns a paginated list of all horses.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="method GET">GET</span>
+            <span class="path">/horses/real?horseid=...&gen=3</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="description">Fetches a real horse pedigree for a specific number of generations.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="method POST">POST</span>
+            <span class="path">/horses</span>
+          </div>
+          <span class="auth-badge">Admin / Owner</span>
+        </div>
+        <div class="card-body">
+          <p class="description">Create a new horse record. Ownership is tied to the authenticated user's ID.</p>
+          <pre><span class="code-label">Body</span>
+{
+  "name": "Super Sprinter",
+  "sex": "Stallion",
+  "sireId": 497875,
+  "damId": 376952
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLANS SECTION -->
+    <section id="plans">
+      <h2>📊 Membership Plans</h2>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="method GET">GET</span>
+            <span class="path">/plans</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="description">Returns all available subscription plans.</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    <p>&copy; 2026 Haves Technology. All rights reserved.</p>
+  </footer>
+
+</body>
+
 </html>
