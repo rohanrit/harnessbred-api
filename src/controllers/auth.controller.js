@@ -120,10 +120,6 @@ export const login = async (req, res, next) => {
             'SELECT * FROM users WHERE username = ? OR email = ?', 
             [loginKey, loginKey]
         );
-        const [rows] = await pool.query(
-            'SELECT * FROM users WHERE username = ? OR email = ?', 
-            [loginKey, loginKey]
-        );
         const user = rows[0];
 
         if (user && user.password && (await bcrypt.compare(password, user.password))) {
