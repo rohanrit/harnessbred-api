@@ -3,6 +3,8 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+export let isFirebaseReady = false;
+
 const firebaseConfig = {
     type: process.env.VITE_FIREBASE_TYPE,
     project_id: process.env.VITE_FIREBASE_PROJECT_ID,
@@ -24,6 +26,7 @@ if (!firebaseConfig.private_key || !firebaseConfig.project_id) {
         admin.initializeApp({
             credential: admin.credential.cert(firebaseConfig),
         });
+        isFirebaseReady = true;
         console.log('✅ Firebase Admin SDK initialized successfully');
     } catch (error) {
         console.error('❌ Firebase Admin SDK initialization failed:', error.message);
