@@ -8,6 +8,7 @@ import memberRoutes from './routes/member.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import { protect } from './middleware/auth.middleware.js';
 import path from 'path';
+import './config/firebase.js'; // Initialize Firebase Admin
 
 const app = express();
 
