@@ -132,12 +132,14 @@ export const login = async (req, res, next) => {
             }
 
             const token = generateToken(user.id);
+            console.log(`Login: Success for user ${user.email} (ID: ${user.id})`);
             res.json({ 
                 success: true,
                 token, 
                 user: { id: user.id, username: user.username, email: user.email, role: user.role } 
             });
         } else {
+            console.warn(`Login: Failed attempt for key: ${loginKey}`);
             res.status(401).json({ message: "Invalid credentials" });
         }
     } catch (err) { 
