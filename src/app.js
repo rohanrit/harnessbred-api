@@ -6,7 +6,7 @@ import horseRoutes from './routes/horse.routes.js';
 import plansRoutes from './routes/plans.routes.js';
 import memberRoutes from './routes/member.routes.js';
 import authRoutes from './routes/auth.routes.js';
-import { protect } from './middleware/auth.middleware.js';
+import { verifyToken } from './middleware/auth.middleware.js';
 import path from 'path';
 import './config/firebase.js'; // Initialize Firebase Admin
 
@@ -44,7 +44,7 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/horsesearch', horseSearchRoutes);
 app.use('/api/v1/horses', horseRoutes);
 app.use('/api/v1/plans', plansRoutes);
-app.use('/api/v1/members', protect, memberRoutes);
+app.use('/api/v1/members', verifyToken, memberRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ message: 'Route not found', path: req.originalUrl });

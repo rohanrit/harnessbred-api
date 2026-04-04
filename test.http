@@ -109,3 +109,116 @@ Authorization: Bearer token
 GET http://localhost:8001/api/v1/horse/pedigree/497875
 Content-Type: application/json,
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzY3Mzg4MDM5LCJleHAiOjE3Njc5OTI4Mzl9.LyObQ4fKIGk5QWZkJ8zrC0gB6AL1Vp21DEoMEFqgPu8
+
+### Variables
+@baseUrl = http://localhost:3000/api/v1
+# Replace this with your Firebase ID Token OR your Custom JWT
+@token = YOUR_TOKEN_HERE
+
+### -----------------------------------------------------------
+### 1. HYBRID AUTH ENTPOINTS (Both Firebase & Custom)
+### -----------------------------------------------------------
+
+### Get User Role
+# Verifies any token (Firebase or Custom) and returns role + DB ID
+GET {{baseUrl}}/auth/role
+Authorization: Bearer {{token}}
+
+### Get My Profile
+GET {{baseUrl}}/auth/userprofile
+Authorization: Bearer {{token}}
+
+
+### -----------------------------------------------------------
+### 2. CUSTOM AUTH FLOW (Email/Password with Verification)
+### -----------------------------------------------------------
+
+### Step 1: Sign Up
+# Creates unverified user and sends verification email via Nodemailer
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+    "username": "testuser",
+    "email": "test@example.com",
+    "password": "Password123!"
+}
+
+### Step 2: Verify Email
+# Replace the token with the one logged in the console or sent to email
+GET {{baseUrl}}/auth/verify-email?token=TYPE_OR_PASTE_TOKEN_HERE
+
+### Step 3: Login
+# Returns a Custom JWT. Will fail (403) if Step 2 was not completed.
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "loginKey": "test@example.com",
+    "password": "Password123!"
+}
+
+### Step 4: Forgot Password
+# Sends a reset link via email
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+    "email": "test@example.com"
+}
+
+
+### -----------------------------------------------------------
+### 3. HORSES ENDPOINTS (Requires Auth for Writes)
+### -----------------------------------------------------------
+
+### Get All Horses
+GET {{baseUrl}}/horses?page=1&limit=10
+
+### Get Real Pedigree
+GET {{baseUrl}}/horses/real?horseid=528492&gen=3
+
+### Create a Horse (Admin/Owner Only)
+POST {{baseUrl}}/horses
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+    "name": "Hybrid Test Colt",
+    "foalingDate": "2024-05-01",
+    "sex": "Stallion",
+    "sireId": 497875,
+    "damId": 376952,
+    "sireName": "Some Sire",
+    "damName": "Some Dam",
+    "damSireName": "Grand Sire"
+}
+
+### Update a Horse
+PUT {{baseUrl}}/horses/1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+    "name": "Updated Horse Name",
+    "sex": "Mare"
+}
+
+### Delete a Horse
+DELETE {{baseUrl}}/horses/1
+Authorization: Bearer {{token}}
+
+
+### -----------------------------------------------------------
+### 4. OTHER ENDPOINTS
+### -----------------------------------------------------------
+
+### Search Horses
+GET {{baseUrl}}/horsesearch?search=Test&page=1&limit=20
+
+### Get All Plans
+GET {{baseUrl}}/plans
+
+### Get Members (Protected)
+GET {{baseUrl}}/members
+Authorization: Bearer {{token}}

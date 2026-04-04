@@ -1,47 +1,110 @@
+import admin, { isFirebaseReady } from '../config/firebase.js';
+import pool from '../config/db.js';
 import jwt from 'jsonwebtoken';
 
-export const protect = async (req, res, next) => {
+/**
+ * Global Unified Auth Middleware
+ * Supports both Firebase ID Tokens and Custom JWTs.
+ * Populates req.user with { id, email, role, firebase_uid? }
+ */
+export const verifyToken = async (req, res, next) => {
   let token;
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith('Bearer')
-  ) {
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
     token = req.headers.authorization.split(' ')[1];
   }
 
-  // Optional: Also support token in cookies (useful for some setups)
-  // else if (req.cookies?.token) {
-  //   token = req.cookies.token;
-  // }
-
   if (!token) {
-    return res
-      .status(401)
-      .json({ message: 'Not authorized: No token provided' });
+    return res.status(401).json({ message: 'Not authorized: No token provided' });
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
-    next();
+    let user;
+
+    // 1. Try Firebase Verification (if SDK is ready)
+    if (isFirebaseReady) {
+      try {
+        const decodedFirebase = await admin.auth().verifyIdToken(token);
+        const { uid, email } = decodedFirebase;
+
+        // Look up by firebase_uid or email
+        let [rows] = await pool.query(
+          'SELECT id, email, role, firebase_uid, is_verified FROM users WHERE firebase_uid = ? OR email = ? LIMIT 1',
+          [uid, email]
+        );
+        
+        if (rows.length > 0) {
+          user = rows[0];
+          // If user exists but firebase_uid is missing (legacy user), update it and mark verified.
+          if (uid && (!user.firebase_uid || !user.is_verified)) {
+            await pool.query('UPDATE users SET firebase_uid = ?, is_verified = 1 WHERE id = ?', [uid, user.id]);
+          }
+        } else {
+          // Firebase verified but no DB user yet - Auto-Sync!
+          const username = email ? email.split('@')[0] : `user_${uid.substring(0, 6)}`;
+          const [result] = await pool.query(
+            'INSERT INTO users (username, email, firebase_uid, role, is_verified) VALUES (?, ?, ?, ?, ?)',
+            [username, email, uid, 'member', 1]
+          );
+          user = { id: result.insertId, email, role: 'member', firebase_uid: uid, is_verified: 1 };
+        }
+
+        req.user = { 
+          id: user.id, 
+          email: user.email, 
+          role: user.role, 
+          uid: uid,
+          is_verified: 1 // Firebase always verified
+        };
+        return next();
+      } catch (firebaseErr) {
+        // Not a valid Firebase token, fall through to Custom JWT check
+      }
+    }
+
+    // 2. Try Custom JWT Verification
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const [rows] = await pool.query(
+        'SELECT id, email, role, firebase_uid, is_verified FROM users WHERE id = ? LIMIT 1',
+        [decoded.id]
+      );
+
+      if (rows.length > 0) {
+        user = rows[0];
+        req.user = { 
+          id: user.id, 
+          email: user.email, 
+          role: user.role,
+          is_verified: user.is_verified 
+        };
+        return next();
+      }
+    } catch (jwtErr) {
+      // Not a valid custom JWT
+    }
+
+    return res.status(401).json({ message: 'Not authorized: Invalid or expired token' });
+
   } catch (error) {
-    if (error.name === 'JsonWebTokenError') {
-      return res.status(401).json({ message: 'Invalid token' });
-    }
-    if (error.name === 'TokenExpiredError') {
-      return res.status(401).json({ message: 'Token expired' });
-    }
-    console.error('Auth middleware error:', error);
-    return res.status(401).json({ message: 'Not authorized: Token failed' });
+    console.error('Auth middleware error:', error.message);
+    return res.status(500).json({ message: 'Internal server error during authentication' });
   }
 };
 
-export const authorize = (...roles) => {
+/**
+ * Dynamic RBAC Factory Middleware
+ * Requires that `verifyToken` ran first to populate req.user.role
+ */
+export const requireRole = (allowedRoles) => {
   return (req, res, next) => {
-    // This assumes you fetch the user's role from the DB in the protect middleware
-    if (!roles.includes(req.user.role)) {
-      return res.status(403).json({ error: "User role not authorized to perform this action" });
+    if (!req.user || !req.user.role) {
+      return res.status(401).json({ message: 'User context or role not found' });
     }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({ message: `Forbidden: requires one of the following roles: ${allowedRoles.join(', ')}` });
+    }
+
     next();
   };
 };
