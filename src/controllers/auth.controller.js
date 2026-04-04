@@ -2,6 +2,7 @@ import pool from '../config/db.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
+import admin from '../config/firebase.js';
 import * as emailService from '../services/email.service.js';
 
 // Helpers
@@ -42,6 +43,7 @@ export const signup = async (req, res, next) => {
             return res.status(400).json({ message: "All fields are required" });
         }
 
+        // 1. Check if user already exists in MySQL
         const [existing] = await pool.query(
             'SELECT id FROM users WHERE username = ? OR email = ?', 
             [username, email]
@@ -51,22 +53,42 @@ export const signup = async (req, res, next) => {
             return res.status(400).json({ message: "Username or Email already taken" });
         }
 
-        const verificationToken = crypto.randomBytes(32).toString('hex');
+        // 2. Create User in Firebase Auth
+        let firebaseUser;
+        try {
+            firebaseUser = await admin.auth().createUser({
+                email,
+                password,
+                displayName: username,
+            });
+            console.log('✅ Firebase user created:', firebaseUser.uid);
+        } catch (fbError) {
+            console.error('❌ Firebase User Creation Error:', fbError.message);
+            return res.status(400).json({ message: `Firebase Error: ${fbError.message}` });
+        }
+
+        // 3. Generate Firebase Email Verification Link
+        const verificationLink = await admin.auth().generateEmailVerificationLink(email);
+
+        // 4. Hash password for MySQL (as a secondary auth source/backup)
         const hashedPassword = await bcrypt.hash(password, 12);
         
-        const [result] = await pool.query(
-            'INSERT INTO users (username, email, password, role, is_verified, verification_token) VALUES (?, ?, ?, ?, ?, ?)', 
-            [username, email, hashedPassword, 'member', 0, verificationToken]
+        // 5. Store in MySQL with firebase_uid
+        // We set is_verified = 0 initially; it will be marked as 1 once they verify via Firebase and login.
+        await pool.query(
+            'INSERT INTO users (username, email, password, firebase_uid, role, is_verified) VALUES (?, ?, ?, ?, ?, ?)', 
+            [username, email, hashedPassword, firebaseUser.uid, 'member', 0]
         );
 
-        // Send Verification Email
-        await emailService.sendVerificationEmail(email, verificationToken);
+        // 6. Send Verification Email via NodeMailer (using the Firebase link)
+        await emailService.sendVerificationEmail(email, verificationLink);
 
         res.status(201).json({ 
             success: true,
             message: "Registration successful! Please check your email to verify your account."
         });
     } catch (err) { 
+        console.error('Signup error:', err.message);
         next(err); 
     }
 };

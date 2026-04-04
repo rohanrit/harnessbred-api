@@ -21,8 +21,7 @@ const transporter = nodemailer.createTransport({
  * @param {string} to - Recipient email
  * @param {string} token - Verification token
  */
-export const sendVerificationEmail = async (to, token) => {
-  const verificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/verify-email?token=${token}`;
+export const sendVerificationEmail = async (to, verificationUrl) => {
   
   const mailOptions = {
     from: process.env.SMTP_FROM || '"HarnessBred" <noreply@harnessbred.com>',

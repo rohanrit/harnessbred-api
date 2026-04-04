@@ -24,7 +24,7 @@ export const verifyToken = async (req, res, next) => {
     if (isFirebaseReady) {
       try {
         const decodedFirebase = await admin.auth().verifyIdToken(token);
-        const { uid, email } = decodedFirebase;
+        const { uid, email, email_verified } = decodedFirebase;
 
         // Look up by firebase_uid or email
         let [rows] = await pool.query(
@@ -34,18 +34,25 @@ export const verifyToken = async (req, res, next) => {
         
         if (rows.length > 0) {
           user = rows[0];
-          // If user exists but firebase_uid is missing (legacy user), update it and mark verified.
-          if (uid && (!user.firebase_uid || !user.is_verified)) {
-            await pool.query('UPDATE users SET firebase_uid = ?, is_verified = 1 WHERE id = ?', [uid, user.id]);
+          
+          // Sync UID if missing
+          if (uid && !user.firebase_uid) {
+            await pool.query('UPDATE users SET firebase_uid = ? WHERE id = ?', [uid, user.id]);
+          }
+
+          // Sync verified status ONLY if verified in Firebase
+          if (email_verified && !user.is_verified) {
+             await pool.query('UPDATE users SET is_verified = 1 WHERE id = ?', [user.id]);
+             user.is_verified = 1;
           }
         } else {
           // Firebase verified but no DB user yet - Auto-Sync!
           const username = email ? email.split('@')[0] : `user_${uid.substring(0, 6)}`;
           const [result] = await pool.query(
             'INSERT INTO users (username, email, firebase_uid, role, is_verified) VALUES (?, ?, ?, ?, ?)',
-            [username, email, uid, 'member', 1]
+            [username, email, uid, 'member', email_verified ? 1 : 0]
           );
-          user = { id: result.insertId, email, role: 'member', firebase_uid: uid, is_verified: 1 };
+          user = { id: result.insertId, email, role: 'member', firebase_uid: uid, is_verified: email_verified ? 1 : 0 };
         }
 
         req.user = { 
@@ -53,7 +60,7 @@ export const verifyToken = async (req, res, next) => {
           email: user.email, 
           role: user.role, 
           uid: uid,
-          is_verified: 1 // Firebase always verified
+          is_verified: user.is_verified
         };
         return next();
       } catch (firebaseErr) {
