@@ -9,11 +9,14 @@ import jwt from 'jsonwebtoken';
  */
 export const verifyToken = async (req, res, next) => {
   let token;
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
-    token = req.headers.authorization.split(' ')[1];
+  const authHeader = req.headers.authorization;
+
+  if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
+    token = authHeader.split(' ')[1];
   }
 
   if (!token) {
+    console.debug('Auth: No token provided in Authorization header');
     return res.status(401).json({ message: 'Not authorized: No token provided' });
   }
 
@@ -25,6 +28,7 @@ export const verifyToken = async (req, res, next) => {
       try {
         const decodedFirebase = await admin.auth().verifyIdToken(token);
         const { uid, email } = decodedFirebase;
+        console.debug(`Auth: Firebase token verified for ${email || uid}`);
 
         // Look up by firebase_uid or email
         let [rows] = await pool.query(
@@ -40,6 +44,7 @@ export const verifyToken = async (req, res, next) => {
           }
         } else {
           // Firebase verified but no DB user yet - Auto-Sync!
+          console.log(`Auth: Auto-syncing Firebase user ${email || uid}`);
           const username = email ? email.split('@')[0] : `user_${uid.substring(0, 6)}`;
           const [result] = await pool.query(
             'INSERT INTO users (username, email, firebase_uid, role, is_verified) VALUES (?, ?, ?, ?, ?)',
@@ -57,13 +62,15 @@ export const verifyToken = async (req, res, next) => {
         };
         return next();
       } catch (firebaseErr) {
-        // Not a valid Firebase token, fall through to Custom JWT check
+        console.debug('Auth: Firebase verification failed, trying Custom JWT...');
       }
     }
 
     // 2. Try Custom JWT Verification
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      console.debug(`Auth: Custom JWT verified for user ID ${decoded.id}`);
+
       const [rows] = await pool.query(
         'SELECT id, email, role, firebase_uid, is_verified FROM users WHERE id = ? LIMIT 1',
         [decoded.id]
@@ -78,15 +85,18 @@ export const verifyToken = async (req, res, next) => {
           is_verified: user.is_verified 
         };
         return next();
+      } else {
+        console.warn(`Auth: Valid token but user ID ${decoded.id} not found in DB`);
       }
     } catch (jwtErr) {
-      // Not a valid custom JWT
+      console.debug(`Auth: Custom JWT verification failed: ${jwtErr.message}`);
     }
 
+    console.warn('Auth: Both Firebase and Custom JWT verification failed or user not found');
     return res.status(401).json({ message: 'Not authorized: Invalid or expired token' });
 
   } catch (error) {
-    console.error('Auth middleware error:', error.message);
+    console.error('Auth: Fatal middleware error:', error.message);
     return res.status(500).json({ message: 'Internal server error during authentication' });
   }
 };

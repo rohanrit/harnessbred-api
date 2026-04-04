@@ -21,6 +21,7 @@ export let isFirebaseReady = false;
 
 if (!firebaseConfig.private_key || !firebaseConfig.project_id) {
     console.error('❌ Firebase Admin SDK configuration is incomplete. Check your .env file.');
+    if (!firebaseConfig.private_key) console.debug('Auth: Private key is missing in firebaseConfig');
 } else {
     try {
         admin.initializeApp({
@@ -30,6 +31,10 @@ if (!firebaseConfig.private_key || !firebaseConfig.project_id) {
         console.log('✅ Firebase Admin SDK initialized successfully');
     } catch (error) {
         console.error('❌ Firebase Admin SDK initialization failed:', error.message);
+        if (firebaseConfig.private_key) {
+            console.debug(`Auth: Private key length = ${firebaseConfig.private_key.length}`);
+            console.debug(`Auth: Private key starts with = ${firebaseConfig.private_key.substring(0, 30)}...`);
+        }
     }
 }
 
