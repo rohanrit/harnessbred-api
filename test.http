@@ -1,123 +1,17 @@
-### Create a login Token
-POST http://localhost:8001/login
-Content-Type: application/json
-{
-    "username": "john",
-    "role": "admin",
-    "domain": ""
-}
-
-### Sign Up
-POST http://localhost:8001/api/v1/auth/signup
-Content-Type: application/json
-
-{
-  "username": "admin",
-  "email": "richcamilleri@gmail.com",
-  "password": "Hellodemo@123",
-}
-
-### Login Up
-POST http://localhost:8001/api/v1/auth/login
-Content-Type: application/json
-
-{
-  "loginKey": "vikcy.vikashkumar@gmail.com", 
-  "password": "Hellodemo@123"
-}
-
-### Google Login Up
-POST http://localhost:8001/api/v1/auth/google-login
-Content-Type: application/json
-
-{
-  "code": "4/0AeanS0Z... (The code you copied from the network tab)" //Copy from the frontend after successful Google login, you can find it in the network tab of your browser's developer tools under the request to /api/v1/auth/google-login
-}
-
-### forgot password
-POST http://localhost:8001/api/v1/auth/forgot-password
-Content-Type: application/json
-
-{
-  "email": "vikcy.vikashkumar@gmail.com"
-}
-
-### Get My Profile
-GET http://localhost:8001/api/v1/auth/userprofile
-Content-Type: application/json,
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzY3Mzg4MDM5LCJleHAiOjE3Njc5OTI4Mzl9.LyObQ4fKIGk5QWZkJ8zrC0gB6AL1Vp21DEoMEFqgPu8
-
-### Get members
-GET http://localhost:8001/api/v1/members
-Content-Type: application/json,
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzY3Mzg4MDM5LCJleHAiOjE3Njc5OTI4Mzl9.LyObQ4fKIGk5QWZkJ8zrC0gB6AL1Vp21DEoMEFqgPu8
-
-### Get single horse details
-GET http://localhost:8001/api/v1/pedigree?horseid=528492
-
-### Get All Horses with token
-GET http://localhost:8001/api/v1/horses
-Content-Type: application/json,
-Authorization: Bearer token
-Authorization: Bearer token
-
-### Get All Horses with token
-GET http://localhost:8001/api/v1/horsesearch?page=1&limit=50
-
-### Get Real Horses
-GET http://localhost:8001/api/v1/horses/real?horseid=528492&gen=3
-
-### Get Real Horses
-GET http://localhost:8001/api/v1/horses/real?horseid=&gen=6
-
-### Get Hypothetical Horses
-GET http://localhost:8001/api/v1/horses/hypo?sireid=497875&damid=376952&gen=4
-
-### Get Hypothetical Horses
-GET http://localhost:8001/api/v1/horses/hypo?sireid=278550&damid=499163&gen=6
-
-
-### Get All Plans
-GET http://localhost:8001/api/v1/plans
-
-### Get All Horses with token
-GET http://localhost:8001/api/v1/horses?page=1&limit=50
-Content-Type: application/json
-Authorization: Bearer token
-
-### Get Pedigree of ID 4
-GET http://localhost:8001/api/v1/horses/4/pedigree
-
-### Create a Horse
-POST http://localhost:8001/api/v1/horses
-Content-Type: application/json
-
-{
-    "name": "New Colt",
-    "sex": "Stallion",
-    "sire_id": 1
-}
-
-### Get All Members
-GET http://localhost:8001/api/v1/members
-
-### Get user
-GET http://localhost:8001/users
-Content-Type: application/json,
-Authorization: Bearer token
-
-### Get My Profile
-GET http://localhost:8001/api/v1/horse/pedigree/497875
-Content-Type: application/json,
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzY3Mzg4MDM5LCJleHAiOjE3Njc5OTI4Mzl9.LyObQ4fKIGk5QWZkJ8zrC0gB6AL1Vp21DEoMEFqgPu8
-
 ### Variables
 @baseUrl = http://localhost:3000/api/v1
 # Replace this with your Firebase ID Token OR your Custom JWT
 @token = YOUR_TOKEN_HERE
 
 ### -----------------------------------------------------------
-### 1. HYBRID AUTH ENTPOINTS (Both Firebase & Custom)
+### 1. HEALTH & BASE ENDPOINTS
+### -----------------------------------------------------------
+
+### API Health Check
+GET {{baseUrl}}
+
+### -----------------------------------------------------------
+### 2. HYBRID AUTH ENDPOINTS (Both Firebase & Custom)
 ### -----------------------------------------------------------
 
 ### Get User Role
@@ -131,7 +25,7 @@ Authorization: Bearer {{token}}
 
 
 ### -----------------------------------------------------------
-### 2. CUSTOM AUTH FLOW (Email/Password with Verification)
+### 3. CUSTOM AUTH FLOW (Email/Password with Verification)
 ### -----------------------------------------------------------
 
 ### Step 1: Sign Up
@@ -170,14 +64,20 @@ Content-Type: application/json
 
 
 ### -----------------------------------------------------------
-### 3. HORSES ENDPOINTS (Requires Auth for Writes)
+### 4. HORSES ENDPOINTS (Requires Auth for Writes)
 ### -----------------------------------------------------------
 
 ### Get All Horses
 GET {{baseUrl}}/horses?page=1&limit=10
 
+### Search Horses
+GET {{baseUrl}}/horsesearch?search=Test&page=1&limit=20
+
 ### Get Real Pedigree
 GET {{baseUrl}}/horses/real?horseid=528492&gen=3
+
+### Get Hypothetical Horses
+GET {{baseUrl}}/horses/hypo?sireid=497875&damid=376952&gen=4
 
 ### Create a Horse (Admin/Owner Only)
 POST {{baseUrl}}/horses
@@ -191,8 +91,7 @@ Authorization: Bearer {{token}}
     "sireId": 497875,
     "damId": 376952,
     "sireName": "Some Sire",
-    "damName": "Some Dam",
-    "damSireName": "Grand Sire"
+    "damName": "Some Dam"
 }
 
 ### Update a Horse
@@ -211,11 +110,8 @@ Authorization: Bearer {{token}}
 
 
 ### -----------------------------------------------------------
-### 4. OTHER ENDPOINTS
+### 5. OTHER ENDPOINTS
 ### -----------------------------------------------------------
-
-### Search Horses
-GET {{baseUrl}}/horsesearch?search=Test&page=1&limit=20
 
 ### Get All Plans
 GET {{baseUrl}}/plans

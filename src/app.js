@@ -14,7 +14,7 @@ const app = express();
 
 const allowedOrigins = process.env.ALLOWED_ORIGINS 
   ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim())
-  : ['http://localhost:8001'];
+  : ['http://localhost:5173', 'http://localhost:3000'];
 
 const corsOptions = {
   origin: (origin, callback) => {
@@ -28,29 +28,21 @@ const corsOptions = {
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   credentials: true,
-  origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      console.warn(`CORS blocked: ${origin}`);
-      callback(new Error('Not allowed by CORS policy'));
-    }
-  },
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  credentials: true,
 };
-
 
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static('public'));
 
-// app.get('/', (req, res) => {
-//   res.json({ message: 'API is running successfully', timestamp: new Date().toISOString() });
-// });
-app.get('/', (req, res) => { res.sendFile(path.join(process.cwd(), 'public', 'index.html')); });
+app.get('/', (req, res) => { 
+  res.sendFile(path.join(process.cwd(), 'public', 'index.html')); 
+});
+
+// versioned API health check
+app.get('/api/v1', (req, res) => {
+  res.json({ message: 'HarnessBred API v1 is running', timestamp: new Date().toISOString() });
+});
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/horsesearch', horseSearchRoutes);
