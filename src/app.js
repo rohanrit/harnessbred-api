@@ -6,6 +6,7 @@ import horseRoutes from './routes/horse.routes.js';
 import plansRoutes from './routes/plans.routes.js';
 import memberRoutes from './routes/member.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import adminRoutes from './routes/admin.routes.js';
 import { verifyToken } from './middleware/auth.middleware.js';
 import path from 'path';
 import './config/firebase.js'; // Initialize Firebase Admin
@@ -45,6 +46,7 @@ app.get('/api/v1', (req, res) => {
 });
 
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/horsesearch', horseSearchRoutes);
 app.use('/api/v1/horses', horseRoutes);
 app.use('/api/v1/plans', plansRoutes);
